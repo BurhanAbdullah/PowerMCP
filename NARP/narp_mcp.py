@@ -187,6 +187,10 @@ class NarpJobs:
                 )
                 with self._lock:
                     self._processes[job_id] = proc
+                    # Cancellation may race with Popen creation. Re-check the
+                    # persisted state after publishing the process handle.
+                    if self._jobs[job_id]["status"] == "cancelled" and proc.poll() is None:
+                        proc.terminate()
                 returncode = proc.wait()
             with self._lock:
                 current = self._jobs[job_id]
@@ -254,7 +258,14 @@ class NarpJobs:
                 "output": text, "summary": parse_output_text(text)}
 
 
-_jobs = NarpJobs()
+_jobs: NarpJobs | None = None
+
+
+def _get_jobs() -> NarpJobs:
+    global _jobs
+    if _jobs is None:
+        _jobs = NarpJobs()
+    return _jobs
 
 
 def _guard(fn):
@@ -276,37 +287,37 @@ def narp_validate_input(input_dir: str) -> dict:
 @mcp.tool()
 def narp_submit(input_dir: str) -> dict:
     """Submit a sequential Monte Carlo resource-adequacy run asynchronously."""
-    return _guard(lambda: _jobs.submit(input_dir))
+    return _guard(lambda: _get_jobs().submit(input_dir))
 
 
 @mcp.tool()
 def narp_run(input_dir: str) -> dict:
     """Run NARP synchronously and return the terminal job status."""
-    return _guard(lambda: _jobs.run_sync(input_dir))
+    return _guard(lambda: _get_jobs().run_sync(input_dir))
 
 
 @mcp.tool()
 def narp_job_status(job_id: str) -> dict:
     """Retrieve persisted status for a NARP job, including after server restart."""
-    return _guard(lambda: _jobs.status(job_id))
+    return _guard(lambda: _get_jobs().status(job_id))
 
 
 @mcp.tool()
 def narp_list_jobs(limit: int = 50) -> dict:
     """List recent NARP jobs (limit 1–500)."""
-    return _guard(lambda: _jobs.list(limit))
+    return _guard(lambda: _get_jobs().list(limit))
 
 
 @mcp.tool()
 def narp_cancel(job_id: str) -> dict:
     """Cancel a pending/running NARP job and terminate its child process."""
-    return _guard(lambda: {"cancelled": _jobs.cancel(job_id)})
+    return _guard(lambda: {"cancelled": _get_jobs().cancel(job_id)})
 
 
 @mcp.tool()
 def narp_get_results(job_id: str) -> dict:
     """Return raw NARP output plus structured TABLE 12/13 and pool-statistics rows."""
-    return _guard(lambda: _jobs.output(job_id))
+    return _guard(lambda: _get_jobs().output(job_id))
 
 
 if __name__ == "__main__":
