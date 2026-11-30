@@ -153,6 +153,14 @@ TOOLS: dict[str, "Tool"] = {
             probe="powerio",
             notes="Format-neutral conversion, matrices, and auditable PowerIO IR modules. Its canonical MCP server owns module operations; pandapower, PyPSA, Egret, and ANDES resolve selected module states only when importing into a solver.",
         ),
+        # NARP is an external MIT-licensed reliability engine. Only this thin
+        # MCP adapter is packaged; users install the upstream checkout separately.
+        Tool(
+            "narp", "NARP Resource Adequacy", "open-source", windows_only=False, extra="narp",
+            server_dir="NARP", run_kind="script", entry_rel="narp_mcp.py",
+            probe="mcp",
+            notes="Sequential Monte Carlo LOLE/HLOLE/EUE assessment. Install the upstream reliability-assessment checkout separately and set NARP_REPO.",
+        ),
         # ---- CLOSED-SOURCE / VENDOR ----
         Tool(
             "powerworld", "PowerWorld", "closed-source", windows_only=_W, extra="powerworld",
