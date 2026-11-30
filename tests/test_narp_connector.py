@@ -25,7 +25,7 @@ def _fake_engine(root: Path, *, write_output: bool) -> Path:
     body = (
         "from pathlib import Path\n"
         "def narpMain(test_dir):\n"
-        + ("    Path('output_python.txt').write_text('TABLE 12\\n1 AV 2 3\\nTABLE 13\\nA1 100 120 5 1 0.1 2 0.2 3 0.3\\nAV POOL 4\\n')\n"
+        + ("    Path('output_python.txt').write_text('TABLE 12\\n1 AV 2 3\\nTABLE 13\\nA1 100 120 5 1.1 0.1 2.2 0.2 3.3 0.3\\nAV POOL 4\\n')\n"
            if write_output else "    pass\n")
     )
     (package / "narpMain.py").write_text(body, encoding="utf-8")
