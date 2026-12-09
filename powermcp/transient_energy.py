@@ -52,6 +52,9 @@ def transient_energy_metrics(time_s,rotor_speed_pu,inertia_mws,accelerating_powe
             p=tuple(_v(x,f"accelerating_power_mw[{k}]") for x in accelerating_power_mw[k])
             if len(p)!=len(t): raise ValueError(f"accelerating-power trace {k!r} length must match time_s")
             pe=p[left]+f*(p[start]-p[left]); cumulative=[0.0]; pt=event; pv=pe
+            # The first point is the interpolated event value.  When the event
+            # lies between samples, integrate from that event point to the
+            # first sample at/after it, then continue sample by sample.
             for j in range(start,len(t)):
                 if t[j]<=event: continue
                 cumulative.append(cumulative[-1]+.5*(pv+p[j])*(t[j]-pt)); pt,pv=t[j],p[j]
