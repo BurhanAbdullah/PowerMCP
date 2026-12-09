@@ -16,9 +16,9 @@ def test_coi_validation():
     with pytest.raises(TypeError,match="mapping"):
         coi_frequency_metrics([0,1,2],{"G1":[1,1,1]},None,nominal_hz=50,event_time_s=0)
 
-def test_rocof_excludes_pre_event_interval():
+def test_rocof_uses_only_post_event_fraction_of_straddling_interval():
     r=coi_frequency_metrics([0,1,2],{"G1":[50,40,39]},{"G1":1},nominal_hz=50,event_time_s=.5)
-    assert r["maximum_absolute_coi_rocof_hz_per_s"]==pytest.approx(2)
+    assert r["maximum_absolute_coi_rocof_hz_per_s"]==pytest.approx(10)
 
 def test_ringdown_recovers_synthetic_damping():
     t=[i*.01 for i in range(1200)]; zeta,fn=.08,1.2
