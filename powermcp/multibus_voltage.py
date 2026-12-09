@@ -31,7 +31,8 @@ def multibus_voltage_recovery(time_s,voltage_pu_by_bus,*,event_time_s,lower_limi
         if len(vals)!=len(t): raise ValueError(f"voltage channel {bus!r} length must match time_s")
         post=vals[start:]; mi=start+min(range(len(post)),key=post.__getitem__); ma=start+max(range(len(post)),key=post.__getitem__)
         outside=[i for i in range(start,len(t)) if vals[i]<lo or vals[i]>hi]
-        indicator=[1.0 if i in set(outside) else 0.0 for i in range(start,len(t))]
+        outside_set=set(outside)
+        indicator=[1.0 if i in outside_set else 0.0 for i in range(start,len(t))]
         out_duration=math.fsum((indicator[j-start]+indicator[j+1-start])*0.5*(t[j+1]-t[j]) for j in range(start,len(t)-1))
         candidate=max(start,(max(outside)+1) if outside else start)
         recovered=candidate<len(t) and t[-1]-t[candidate]>=duration
