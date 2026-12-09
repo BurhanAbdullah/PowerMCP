@@ -56,11 +56,21 @@ def ringdown_damping_metrics(time_s, signal, *, event_time_s, minimum_peak_promi
     mean=math.fsum(tail)/len(tail); c=[v-mean for v in tail]
     peaks=[i for i in range(1,len(c)-1) if c[i]>c[i-1] and c[i]>=c[i+1] and c[i]>threshold]
     if len(peaks)<2: return {"metric":"ringdown_damping","valid":False,"reason":"insufficient_positive_peaks","peak_count":len(peaks)}
-    ds=[]; periods=[]
-    for a,b in zip(peaks,peaks[1:]):
-        if c[b]<=0 or c[a]<=c[b]: return {"metric":"ringdown_damping","valid":False,"reason":"non_decaying_or_ambiguous_envelope","peak_count":len(peaks)}
-        ds.append(math.log(c[a]/c[b])); periods.append(tt[b]-tt[a])
-    delta=math.fsum(ds)/len(ds); period=math.fsum(periods)/len(periods)
+    # Fit log peak amplitude against elapsed time.  Using all detected peaks
+    # avoids the bias from averaging adjacent logarithmic decrements when the
+    # sampled peak locations and the fitted DC offset vary slightly.
+    peak_times=[tt[i] for i in peaks]
+    peak_values=[c[i] for i in peaks]
+    mean_t=math.fsum(peak_times)/len(peak_times)
+    mean_log=math.fsum(math.log(v) for v in peak_values)/len(peak_values)
+    denom=math.fsum((x-mean_t)**2 for x in peak_times)
+    if denom<=0:
+        return {"metric":"ringdown_damping","valid":False,"reason":"insufficient_peak_time_spread","peak_count":len(peaks)}
+    slope=math.fsum((x-mean_t)*(math.log(v)-mean_log) for x,v in zip(peak_times,peak_values))/denom
+    if slope>=0:
+        return {"metric":"ringdown_damping","valid":False,"reason":"non_decaying_or_ambiguous_envelope","peak_count":len(peaks)}
+    delta=-slope*math.fsum((b-a) for a,b in zip(peak_times,peak_times[1:]))/(len(peak_times)-1)
+    period=math.fsum(b-a for a,b in zip(peak_times,peak_times[1:]))/(len(peak_times)-1)
     wd=2*math.pi/period; zeta=delta/math.sqrt((2*math.pi)**2+delta**2); wn=wd/math.sqrt(1-zeta**2)
     return {"metric":"ringdown_damping","valid":True,"damped_frequency_hz":1/period,"logarithmic_decrement":delta,
       "damping_ratio":zeta,"damped_angular_frequency_rad_per_s":wd,"estimated_undamped_angular_frequency_rad_per_s":wn,
