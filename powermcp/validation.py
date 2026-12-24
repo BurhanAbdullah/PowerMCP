@@ -199,6 +199,12 @@ def topology_fingerprint(
     """
     if not isinstance(buses, Mapping) or not isinstance(branches, Mapping):
         raise TypeError("buses and branches must be mappings")
+    for label, records in (("buses", buses), ("branches", branches)):
+        for element_id, record in records.items():
+            if not isinstance(element_id, str) or not element_id.strip():
+                raise ValueError(f"{label} element IDs must be non-empty strings")
+            if not isinstance(record, Mapping):
+                raise TypeError(f"{label}[{element_id!r}] must be a mapping")
     try:
         encoded = json.dumps(
             {"buses": buses, "branches": branches},
